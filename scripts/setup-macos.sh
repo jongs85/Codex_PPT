@@ -33,15 +33,28 @@ fi
 
 echo "Python: $($PYTHON --version)"
 
-# 2. 가상환경 생성 및 설치
+# 2. ffmpeg/ffprobe 확인 — claude-real-video의 장면 전환 감지에 필요
+if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+  echo "ffmpeg가 필요합니다."
+  if command -v brew >/dev/null 2>&1; then
+    echo "Homebrew로 설치합니다: brew install ffmpeg"
+    brew install ffmpeg
+  else
+    echo "Homebrew가 없습니다. https://brew.sh 에서 설치 후 다시 실행하세요."
+    exit 1
+  fi
+fi
+echo "ffmpeg: $(ffmpeg -version 2>/dev/null | head -1)"
+
+# 3. 가상환경 생성 및 설치
 if [ ! -d .venv ]; then
   "$PYTHON" -m venv .venv
 fi
 ./.venv/bin/pip install --upgrade pip --quiet
 ./.venv/bin/pip install -e . --quiet
-echo "패키지 설치 완료"
+echo "패키지 설치 완료 (claude-real-video 포함)"
 
-# 3. .env 준비
+# 4. .env 준비
 if [ ! -f .env ]; then
   cp .env.example .env
   echo ""

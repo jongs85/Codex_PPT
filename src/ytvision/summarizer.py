@@ -1,4 +1,4 @@
-"""프레임 이미지 + 자막을 Claude에 보내 화면 내용까지 반영된 요약을 생성한다."""
+"""claude-real-video가 추출한 장면 프레임 + 자막을 Claude에 보내 요약을 생성한다."""
 
 from __future__ import annotations
 
@@ -7,7 +7,6 @@ import base64
 import anthropic
 
 from .downloader import VideoInfo
-from .frames import Frame
 
 DEFAULT_MODEL = "claude-opus-4-8"
 
@@ -16,9 +15,13 @@ SYSTEM_PROMPT = """\
 자막만으로는 알 수 없는 시각 정보(화면에 표시된 차트, 코드, 슬라이드, 자료 화면, 시연 장면,
 텍스트 오버레이, 인물의 행동 등)까지 반영한 요약을 작성합니다.
 
+프레임은 ffmpeg 장면 전환 감지로 추출되고 픽셀 차이 기반 중복 제거를 거친 것으로,
+시간 순서대로 정렬되어 있으며 각 프레임은 영상에서 의미 있는 시각적 변화가 일어난
+장면을 대표합니다.
+
 원칙:
 - 프레임 이미지를 실제로 관찰하고, 화면에서만 확인 가능한 정보를 요약에 적극 포함하세요.
-- 각 프레임에 표기된 타임스탬프를 활용해 주요 내용의 등장 시점을 표기하세요.
+- 자막의 타임스탬프를 활용해 주요 내용의 등장 시점을 표기하세요.
 - 자막과 화면이 서로 보완되도록 통합하되, 화면에서 읽은 구체적 수치·텍스트·시각 자료는
   "화면 기준"임을 알 수 있게 서술하세요.
 - 프레임에 보이지 않는 내용을 지어내지 마세요.
@@ -33,10 +36,10 @@ USER_INSTRUCTION = """\
 ## 한 줄 요약
 
 ## 핵심 내용
-(불릿 5~10개, 각 항목에 관련 타임스탬프 표기)
+(불릿 5~10개, 자막 타임스탬프가 있으면 관련 시점 표기)
 
 ## 타임라인
-(구간별 흐름: `MM:SS — 내용` 형식)
+(구간별 흐름: `MM:SS — 내용` 형식. 자막 타임스탬프와 장면 순서를 근거로 작성)
 
 ## 화면에서만 확인되는 정보
 (자막에는 없지만 화면에 나온 차트/코드/슬라이드/시연/텍스트 등. 없으면 "없음")
@@ -48,12 +51,11 @@ USER_INSTRUCTION = """\
 
 def summarize(
     info: VideoInfo,
-    frames: list[Frame],
+    frame_paths: list[str],
     transcript: str | None,
     model: str = DEFAULT_MODEL,
-    api_key: str | None = None,
 ) -> str:
-    client = anthropic.Anthropic(api_key=api_key) if api_key else anthropic.Anthropic()
+    client = anthropic.Anthropic()
 
     content: list[dict] = [
         {
@@ -63,20 +65,21 @@ def summarize(
                 f"채널: {info.channel}\n"
                 f"길이: {int(info.duration // 60)}분 {int(info.duration % 60)}초\n"
                 f"URL: {info.url}\n\n"
-                f"아래는 영상에서 추출한 {len(frames)}개의 프레임입니다."
+                f"아래는 장면 전환 감지 + 중복 제거로 추출한 {len(frame_paths)}개의 "
+                f"프레임입니다 (시간 순서)."
             ),
         }
     ]
 
-    for frame in frames:
-        content.append({"type": "text", "text": f"[{frame.label} 시점 화면]"})
+    for i, path in enumerate(frame_paths, 1):
+        content.append({"type": "text", "text": f"[장면 {i}/{len(frame_paths)}]"})
         content.append(
             {
                 "type": "image",
                 "source": {
                     "type": "base64",
                     "media_type": "image/jpeg",
-                    "data": _b64(frame.path),
+                    "data": _b64(path),
                 },
             }
         )

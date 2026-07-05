@@ -40,15 +40,31 @@ if ($null -eq $py) {
 $version = & $py.cmd @($py.args + @("--version"))
 Write-Host "Python: $version"
 
-# 2. 가상환경 생성 및 설치
+# 2. ffmpeg/ffprobe 확인 — claude-real-video의 장면 전환 감지에 필요
+$needFfmpeg = -not ((Get-Command ffmpeg -ErrorAction SilentlyContinue) -and (Get-Command ffprobe -ErrorAction SilentlyContinue))
+if ($needFfmpeg) {
+    Write-Host "ffmpeg가 필요합니다." -ForegroundColor Yellow
+    if (Get-Command winget -ErrorAction SilentlyContinue) {
+        Write-Host "winget으로 ffmpeg를 설치합니다..."
+        winget install --id Gyan.FFmpeg -e --accept-source-agreements --accept-package-agreements
+        Write-Host "ffmpeg 설치 완료. PATH 반영을 위해 설치가 끝난 뒤 새 PowerShell 창에서 사용하세요." -ForegroundColor Yellow
+    } else {
+        Write-Host "https://www.gyan.dev/ffmpeg/builds/ 에서 ffmpeg를 설치하고 PATH에 추가한 뒤 다시 실행해 주세요."
+        exit 1
+    }
+} else {
+    Write-Host "ffmpeg: OK"
+}
+
+# 3. 가상환경 생성 및 설치
 if (-not (Test-Path ".venv")) {
     & $py.cmd @($py.args + @("-m", "venv", ".venv"))
 }
 & ".\.venv\Scripts\python.exe" -m pip install --upgrade pip --quiet
 & ".\.venv\Scripts\pip.exe" install -e . --quiet
-Write-Host "패키지 설치 완료"
+Write-Host "패키지 설치 완료 (claude-real-video 포함)"
 
-# 3. .env 준비
+# 4. .env 준비
 if (-not (Test-Path ".env")) {
     Copy-Item ".env.example" ".env"
     Write-Host ""
@@ -58,6 +74,9 @@ if (-not (Test-Path ".env")) {
 
 Write-Host ""
 Write-Host "=== 설치 완료 ===" -ForegroundColor Green
+if ($needFfmpeg) {
+    Write-Host "※ ffmpeg를 방금 설치했다면 반드시 새 PowerShell 창을 열고 사용하세요." -ForegroundColor Yellow
+}
 Write-Host "사용법:"
 Write-Host '  .\.venv\Scripts\Activate.ps1'
 Write-Host '  ytvision "https://www.youtube.com/watch?v=..."'
