@@ -13,6 +13,17 @@
 
 그 결과 58초 클립 기준 58프레임이 들던 데이터를 **정보 손실 없이 26프레임 수준으로 압축**합니다. API 비용은 줄고, 모델이 보는 화면 정보는 그대로입니다.
 
+## 두 가지 사용 방법
+
+| | ① Claude Code 스킬 (추천) | ② `ytvision` CLI |
+|---|---|---|
+| 요약하는 주체 | Claude Code 자신 | Anthropic API 호출 |
+| 비용 | **Claude 구독 요금제 안에서 처리** (API 키 불필요) | API 토큰 종량제 과금 (API 키 필요) |
+| 사용법 | 이 폴더를 Claude Code로 열고 유튜브 링크 붙여넣기 | 터미널에서 `ytvision "URL"` |
+| 어울리는 경우 | 평소 사용, 후속 질문·대화 | 스크립트 자동화, Claude Code 없이 실행 |
+
+이 레포에는 `.claude/skills/watch-video` 스킬이 포함되어 있어서, **이 폴더에서 Claude Code를 실행하고 영상 링크를 붙여넣으면** Claude가 알아서 crv로 프레임을 추출하고 화면을 직접 본 뒤 요약합니다. API 키 없이 동작합니다.
+
 ## 전체 파이프라인
 
 ```
@@ -27,7 +38,7 @@
 
 - Python 3.10 이상
 - ffmpeg (설치 스크립트가 brew/winget으로 자동 설치)
-- Anthropic API 키 → [console.anthropic.com](https://console.anthropic.com/settings/keys)에서 발급
+- Anthropic API 키 — **② CLI 방식에만 필요** ([console.anthropic.com](https://console.anthropic.com/settings/keys)에서 발급). ① 스킬 방식은 불필요.
 
 ## 설치
 
@@ -83,17 +94,21 @@ ytvision "https://www.youtube.com/watch?v=XXXXXXXXXXX"
 
 비용을 아끼고 싶으면 `--model claude-haiku-4-5 --max-frames 12` 처럼 조절하세요.
 
-### Claude Code에서 쓰고 싶다면
+### Claude Code에서 쓰기 (API 키 불필요)
 
-claude-real-video는 Claude Code 스킬로도 배포됩니다. Claude Code를 쓰는 머신이라면:
+설치 후 이 폴더에서 Claude Code를 실행하고 링크만 붙여넣으면 됩니다:
 
 ```bash
-pip install claude-real-video
-git clone https://github.com/HUANGCHIHHUNGLeo/claude-real-video
-mkdir -p ~/.claude/skills && cp -r claude-real-video/skills/claude-real-video ~/.claude/skills/
+cd Codex_PPT
+claude
+> 이 영상 분석해줘: https://www.youtube.com/watch?v=...
 ```
 
-이후 Claude Code에 유튜브 링크를 붙여넣으면 알아서 화면을 보고 분석합니다. (이 경우 API 요약 비용 없이 Claude Code 요금제 안에서 동작)
+레포에 포함된 `.claude/skills/watch-video` 스킬이 자동으로 발동해서, crv로 프레임을 추출하고 Claude Code가 화면을 직접 본 뒤 요약합니다. 다른 폴더에서도 쓰고 싶으면 스킬을 전역으로 복사하세요:
+
+```bash
+mkdir -p ~/.claude/skills && cp -r .claude/skills/watch-video ~/.claude/skills/
+```
 
 ## 출력 예시 구조
 

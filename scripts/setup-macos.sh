@@ -57,16 +57,14 @@ echo "패키지 설치 완료 (claude-real-video 포함)"
 # 4. .env 준비
 if [ ! -f .env ]; then
   cp .env.example .env
-  echo ""
-  echo "⚠️  .env 파일이 생성되었습니다. Anthropic API 키를 입력해 주세요:"
-  echo "    open -e .env   (ANTHROPIC_API_KEY=sk-ant-... 형태로 입력)"
 fi
 
 echo ""
 echo "=== 설치 완료 ==="
-echo "사용법:"
-echo "  source .venv/bin/activate"
-echo "  ytvision \"https://www.youtube.com/watch?v=...\""
 echo ""
-echo "가상환경 활성화 없이 바로 쓰려면:"
+echo "▶ 방법 ① Claude Code에서 쓰기 (API 키 불필요, 구독 요금제 안에서 처리):"
+echo "  이 폴더에서 claude 를 실행하고 유튜브 링크를 붙여넣으세요."
+echo ""
+echo "▶ 방법 ② CLI로 쓰기 (Anthropic API 키 필요, 토큰 종량제 과금):"
+echo "  open -e .env   ← ANTHROPIC_API_KEY=sk-ant-... 입력 후"
 echo "  ./.venv/bin/ytvision \"https://www.youtube.com/watch?v=...\""

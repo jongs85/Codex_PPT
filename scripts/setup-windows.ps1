@@ -67,9 +67,6 @@ Write-Host "패키지 설치 완료 (claude-real-video 포함)"
 # 4. .env 준비
 if (-not (Test-Path ".env")) {
     Copy-Item ".env.example" ".env"
-    Write-Host ""
-    Write-Host "⚠️  .env 파일이 생성되었습니다. Anthropic API 키를 입력해 주세요:" -ForegroundColor Yellow
-    Write-Host "    notepad .env   (ANTHROPIC_API_KEY=sk-ant-... 형태로 입력)"
 }
 
 Write-Host ""
@@ -77,9 +74,10 @@ Write-Host "=== 설치 완료 ===" -ForegroundColor Green
 if ($needFfmpeg) {
     Write-Host "※ ffmpeg를 방금 설치했다면 반드시 새 PowerShell 창을 열고 사용하세요." -ForegroundColor Yellow
 }
-Write-Host "사용법:"
-Write-Host '  .\.venv\Scripts\Activate.ps1'
-Write-Host '  ytvision "https://www.youtube.com/watch?v=..."'
 Write-Host ""
-Write-Host "가상환경 활성화 없이 바로 쓰려면:"
+Write-Host "▶ 방법 ① Claude Code에서 쓰기 (API 키 불필요, 구독 요금제 안에서 처리):"
+Write-Host "  이 폴더에서 claude 를 실행하고 유튜브 링크를 붙여넣으세요."
+Write-Host ""
+Write-Host "▶ 방법 ② CLI로 쓰기 (Anthropic API 키 필요, 토큰 종량제 과금):"
+Write-Host "  notepad .env   ← ANTHROPIC_API_KEY=sk-ant-... 입력 후"
 Write-Host '  .\.venv\Scripts\ytvision.exe "https://www.youtube.com/watch?v=..."'
