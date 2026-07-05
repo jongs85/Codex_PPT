@@ -1,0 +1,21 @@
+[project]
+name = "ytvision"
+version = "0.1.0"
+description = "유튜브 영상을 자막뿐 아니라 화면(프레임)까지 분석해서 요약하는 CLI 도구"
+requires-python = ">=3.10"
+dependencies = [
+    "anthropic>=0.60",
+    "yt-dlp>=2025.1.26",
+    "imageio-ffmpeg>=0.5.1",
+    "python-dotenv>=1.0",
+]
+
+[project.scripts]
+ytvision = "ytvision.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
