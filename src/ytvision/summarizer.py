@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import base64
+import re
 
 import anthropic
 
 from .downloader import VideoInfo
 
 DEFAULT_MODEL = "claude-opus-4-8"
+PREFILTER_MODEL = "claude-haiku-4-5"
 
 SYSTEM_PROMPT = """\
 당신은 영상 분석 전문가입니다. 유튜브 영상의 실제 화면 프레임들과 자막을 함께 받아,
@@ -105,6 +107,51 @@ def summarize(
     return "\n".join(
         block.text for block in response.content if block.type == "text"
     ).strip()
+
+
+def prefilter_frames(frame_paths: list[str]) -> list[str]:
+    """2단계 분석의 1차: 저렴한 Haiku가 전체 프레임을 훑고 요약에 필요한
+    프레임만 골라낸다. 최종 요약 모델(Opus)은 선별된 프레임만 본다."""
+    client = anthropic.Anthropic()
+
+    content: list[dict] = []
+    for i, path in enumerate(frame_paths, 1):
+        content.append({"type": "text", "text": f"[프레임 {i}]"})
+        content.append(
+            {
+                "type": "image",
+                "source": {
+                    "type": "base64",
+                    "media_type": "image/jpeg",
+                    "data": _b64(path),
+                },
+            }
+        )
+    content.append(
+        {
+            "type": "text",
+            "text": (
+                "위 프레임들은 한 영상에서 시간 순서로 추출된 것입니다. "
+                "영상 요약에 꼭 필요한 프레임만 고르세요.\n"
+                "선정 기준: 화면 속 텍스트·차트·코드·슬라이드·시연 등 시각 정보가 있는 프레임, "
+                "새로운 장면/구간이 시작되는 프레임. 서로 비슷한 프레임 중에서는 하나만.\n"
+                f"전체({len(frame_paths)}개)의 절반 이하로 고르되, 최소 6개는 유지하세요.\n"
+                "출력은 선택한 프레임 번호만 쉼표로 구분해 한 줄로 쓰세요. 예: 1,3,7,12"
+            ),
+        }
+    )
+
+    response = client.messages.create(
+        model=PREFILTER_MODEL,
+        max_tokens=200,
+        messages=[{"role": "user", "content": content}],
+    )
+    text = "".join(b.text for b in response.content if b.type == "text")
+    indices = sorted({int(n) for n in re.findall(r"\d+", text) if 1 <= int(n) <= len(frame_paths)})
+
+    if len(indices) < 4:  # 선별 실패로 판단 → 전체 사용
+        return frame_paths
+    return [frame_paths[i - 1] for i in indices]
 
 
 def _b64(path: str) -> str:

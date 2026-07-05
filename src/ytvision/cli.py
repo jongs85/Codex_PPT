@@ -21,7 +21,7 @@ from dotenv import load_dotenv
 
 from . import __version__
 from .downloader import fetch_info_and_subtitles
-from .summarizer import DEFAULT_MODEL, summarize
+from .summarizer import DEFAULT_MODEL, PREFILTER_MODEL, prefilter_frames, summarize
 from .transcript import parse_vtt
 
 
@@ -34,7 +34,9 @@ def main() -> None:
     parser.add_argument("--model", default=DEFAULT_MODEL, help=f"사용할 Claude 모델 (기본: {DEFAULT_MODEL})")
     parser.add_argument("--max-frames", type=int, default=24, help="분석할 최대 프레임 수 (기본: 24)")
     parser.add_argument("--scene", type=float, default=0.30, help="장면 전환 감지 민감도 0~1 (기본: 0.30, 낮을수록 민감)")
-    parser.add_argument("--dedup-threshold", type=float, default=8, help="중복 제거 임계값 %% (기본: 8, 낮을수록 공격적으로 제거)")
+    parser.add_argument("--dedup-threshold", type=float, default=10, help="중복 제거 임계값 %% (기본: 10, 높을수록 공격적으로 제거)")
+    parser.add_argument("--two-stage", action="store_true",
+                        help=f"2단계 분석: 저렴한 {PREFILTER_MODEL}가 먼저 프레임을 선별하고, 최종 모델은 선별된 프레임만 봄 (비용 절감)")
     parser.add_argument("-o", "--output", help="요약을 저장할 마크다운 파일 경로 (기본: summaries/<제목>.md)")
     parser.add_argument("--no-save", action="store_true", help="파일로 저장하지 않고 화면에만 출력")
     parser.add_argument("--version", action="version", version=f"ytvision {__version__}")
@@ -69,6 +71,12 @@ def main() -> None:
         print("[3/4] 자막 처리 중...")
         transcript = parse_vtt(info.subtitle_path) if info.subtitle_path else None
         print("      → 자막 확보" if transcript else "      → 자막 없음 (화면 중심으로 분석)")
+
+        if args.two_stage and len(frame_paths) > 8:
+            print(f"      {PREFILTER_MODEL}가 프레임 1차 선별 중...")
+            selected = prefilter_frames(frame_paths)
+            print(f"      → {len(frame_paths)} → {len(selected)}프레임으로 압축")
+            frame_paths = selected
 
         print(f"[4/4] Claude({args.model})가 화면과 자막을 분석 중...")
         summary = summarize(info, frame_paths, transcript, model=args.model)
